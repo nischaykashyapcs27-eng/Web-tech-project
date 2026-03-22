@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Campus Connect — News</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+      /* Page theme */
+      :root{--primary:#2563EB;--bg:#F8FAFC;--card-radius:12px;--muted:#6b7280}
+      body{background:var(--bg);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial;color:#071024}
+      .container-wide{max-width:1100px;margin:36px auto;padding:0 18px}
+
+      /* Header */
+      .cc-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+      .cc-brand{font-weight:700;color:var(--primary);font-size:1.2rem}
+
+      /* Controls */
+      .filters{display:flex;flex-wrap:wrap;gap:8px}
+      .filters .btn{border-radius:10px}
+
+      /* Search */
+      .search-wrap{max-width:420px}
+
+      /* Pinned news */
+      .pinned{background:#ffffff;border-radius:var(--card-radius);padding:14px 16px;margin-bottom:18px;box-shadow:0 8px 24px rgba(2,6,23,.04);border-left:6px solid #fee2e2;position:relative}
+      .pinned .label{font-size:13px;color:var(--muted);margin-bottom:6px}
+      .pinned .dot{position:absolute;left:10px;top:10px;width:10px;height:10px;background:#ef4444;border-radius:50%;box-shadow:0 0 0 3px rgba(239,68,68,.06)}
+
+      /* News grid */
+      .news-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+      .news-card{background:white;border-radius:var(--card-radius);overflow:hidden;box-shadow:0 8px 30px rgba(2,6,23,.04);transition:transform .3s,box-shadow .3s}
+      .news-card:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(2,6,23,.06)}
+      .news-card img{width:100%;height:140px;object-fit:cover;display:block}
+      .news-body{padding:12px}
+      .badge-cat{font-size:12px;padding:.25rem .5rem;border-radius:8px;background:rgba(37,99,235,.08);color:var(--primary);font-weight:600}
+      .title{font-weight:700;margin-top:8px;margin-bottom:6px}
+      .short{color:var(--muted);margin-bottom:8px}
+
+      /* Full description toggle - smooth */
+      .full-desc{overflow:hidden;max-height:0;transition:max-height .35s ease,opacity .25s ease;opacity:0;padding:0 12px}
+      .full-desc.open{max-height:400px;opacity:1;padding-top:10px;padding-bottom:12px}
+
+      .read-more{border-radius:10px}
+
+      /* Responsive tweaks */
+      @media (max-width:600px){.cc-header{flex-direction:column;align-items:flex-start}.search-wrap{width:100%}}
+    </style>
+  </head>
+  <body>
+    <div class="container-wide">
+      <header class="cc-header">
+        <div>
+          <div class="cc-brand">Campus Connect — News</div>
+          <div class="muted" style="color:var(--muted);font-size:13px">Latest campus announcements & updates</div>
+        </div>
+
+        <div class="d-flex align-items-center" style="gap:12px">
+          <div class="search-wrap">
+            <input id="searchInput" class="form-control form-control-sm" placeholder="Search by title..." aria-label="Search news">
+          </div>
+        </div>
+      </header>
+
+      <!-- Category filters -->
+      <div class="mb-3 filters" id="categoryFilters" role="tablist" aria-label="News categories">
+        <button class="btn btn-sm btn-outline-primary active" data-cat="all" aria-pressed="true">All</button>
+        <button class="btn btn-sm btn-outline-primary" data-cat="exam" aria-pressed="false">Exam</button>
+        <button class="btn btn-sm btn-outline-primary" data-cat="event" aria-pressed="false">Event</button>
+        <button class="btn btn-sm btn-outline-primary" data-cat="placement" aria-pressed="false">Placement</button>
+        <button class="btn btn-sm btn-outline-primary" data-cat="general" aria-pressed="false">General</button>
+      </div>
+
+      <!-- Pinned news -->
+      <section id="pinnedSection"></section>
+
+      <!-- News grid -->
+      <section class="news-grid" id="newsGrid" aria-live="polite"></section>
+    </div>
+
+    <script>
+      // Campus Connect — News page logic (vanilla JS)
+      document.addEventListener('DOMContentLoaded', function () {
+        // Sample data — in a real app this would come from an API
+        const newsData = [
+          { id:1, category:'exam', title:'Exam Timetable Published', short:'Final exam timetable for Spring semester is now available.', full:'The detailed exam timetable has been published on the student portal. Please check your program page for exact dates and venues. For any discrepancies contact the Exam Office.', pinned:false, img:'https://images.unsplash.com/photo-1515165562835-c3959a08f2b5?q=80&w=900&auto=format&fit=crop&ixlib=rb-4.0.3&s=placeholder' },
+          { id:2, category:'event', title:'Career Fair 2026', short:'Top employers will be on campus next week for placements and internships.', full:'Over 50 companies will participate in the career fair offering internships and job opportunities. Students are advised to register online and bring copies of their CVs. Workshops on interview skills will also be held.', pinned:true, img:'https://images.unsplash.com/photo-1529245019870-59a1f9f6b9d6?q=80&w=900&auto=format&fit=crop&ixlib=rb-4.0.3&s=placeholder' },
+          { id:3, category:'placement', title:'Placement Portal Updated', short:'New employers have been added to the placement portal.', full:'The placement portal has new company profiles and updated role descriptions. Students in final year should review their eligibility criteria and apply before deadlines.', pinned:false, img:'https://images.unsplash.com/photo-1542744173-8e7e53415bb0?q=80&w=900&auto=format&fit=crop&ixlib=rb-4.0.3&s=placeholder' },
+          { id:4, category:'general', title:'Library Maintenance', short:'Library closed Saturday for system maintenance.', full:'The central library will be closed on Saturday for a scheduled maintenance of the digital catalog and seating. Please plan your visits accordingly. Access to online resources remains available.', pinned:false, img:'https://images.unsplash.com/photo-1508385082359-f5a1a24a38b1?q=80&w=900&auto=format&fit=crop&ixlib=rb-4.0.3&s=placeholder' },
+          { id:5, category:'event', title:'Orientation Week Schedule', short:'Orientation events start next Monday for new students.', full:'Orientation week includes tours, meetups with faculty, and club fairs. Attendance is encouraged as it helps new students integrate. Check the schedule for timings and venues.', pinned:false, img:'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?q=80&w=900&auto=format&fit=crop&ixlib=rb-4.0.3&s=placeholder' }
+        ];
+
+        const newsGrid = document.getElementById('newsGrid');
+        const pinnedSection = document.getElementById('pinnedSection');
+        const filters = Array.from(document.querySelectorAll('#categoryFilters [data-cat]'));
+        const searchInput = document.getElementById('searchInput');
+
+        // Render pinned news (highlighted)
+        function renderPinned(){
+          const pinned = newsData.filter(n=>n.pinned);
+          if(pinned.length===0){ pinnedSection.innerHTML=''; return }
+          pinnedSection.innerHTML = pinned.map(n=>`
+            <div class="pinned">
+              <div class="dot" aria-hidden="true"></div>
+              <div class="label">Pinned</div>
+              <div style="display:flex;gap:12px;align-items:center">
+                <img src="${n.img}" alt="" style="width:140px;height:86px;object-fit:cover;border-radius:8px">
+                <div>
+                  <div class="badge-cat">${capitalize(n.category)}</div>
+                  <div class="title">${escapeHtml(n.title)}</div>
+                  <div class="short">${escapeHtml(n.short)}</div>
+                </div>
+              </div>
+            </div>
+          `).join('')
+        }
+
+        // Render news cards matching filters
+        function renderNews(filter='all', query=''){
+          const q = query.trim().toLowerCase();
+          const items = newsData.filter(n=>{
+            if(filter!=='all' && n.category!==filter) return false;
+            if(q && !n.title.toLowerCase().includes(q)) return false;
+            return true;
+          });
+
+          if(items.length===0){ newsGrid.innerHTML = '<div class="muted">No news found.</div>'; return }
+
+          newsGrid.innerHTML = items.map(n=>`
+            <article class="news-card" data-id="${n.id}" data-cat="${n.category}">
+              <img src="${n.img}" alt="${escapeAttr(n.title)}">
+              <div class="news-body">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <div class="badge-cat">${capitalize(n.category)}</div>
+                </div>
+                <div class="title">${escapeHtml(n.title)}</div>
+                <div class="short">${escapeHtml(n.short)}</div>
+                <div class="full-desc" id="full-${n.id}">${escapeHtml(n.full)}</div>
+                <div class="d-flex justify-content-end mt-2">
+                  <button class="btn btn-sm btn-outline-primary read-more" data-id="${n.id}">Read More</button>
+                </div>
+              </div>
+            </article>
+          `).join('')
+        }
+
+        // Utilities
+        function capitalize(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+        function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+        function escapeAttr(s){return String(s).replace(/\"/g,'&quot;')}
+
+        // Filter button behavior
+        filters.forEach(btn=>{
+          btn.addEventListener('click', ()=>{
+            filters.forEach(b=>{b.classList.remove('btn-primary');b.classList.add('btn-outline-primary');b.setAttribute('aria-pressed','false')});
+            btn.classList.remove('btn-outline-primary');btn.classList.add('btn-primary');btn.setAttribute('aria-pressed','true');
+            const cat = btn.getAttribute('data-cat');
+            const q = searchInput.value || '';
+            renderNews(cat,q);
+          })
+        })
+
+        // Search behavior
+        searchInput.addEventListener('input', ()=>{
+          const active = document.querySelector('#categoryFilters .btn-primary')?.getAttribute('data-cat') || 'all';
+          renderNews(active, searchInput.value);
+        })
+
+        // Delegate Read More clicks
+        newsGrid.addEventListener('click', (e)=>{
+          const btn = e.target.closest('.read-more');
+          if(!btn) return;
+          const id = btn.getAttribute('data-id');
+          const el = document.getElementById('full-'+id);
+          if(!el) return;
+          el.classList.toggle('open');
+          btn.textContent = el.classList.contains('open') ? 'Show Less' : 'Read More';
+        })
+
+        // Initial render
+        renderPinned();
+        renderNews('all','');
+      })
+    </script>
+  </body>
+  </html>
